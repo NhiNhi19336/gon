@@ -6,7 +6,7 @@
     {
       "name": "gon",
       "source": "./plugins/gon",
-      "description": "Output style gọn và lõi, skill soi code chậm, nén prompt, bàn giao phiên"
+      "description": "Ba chế độ gon, nen, loi, skill soi code chậm, nén prompt, bàn giao phiên"
     }
   ]
 }

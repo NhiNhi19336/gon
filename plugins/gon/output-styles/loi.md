@@ -8,6 +8,17 @@ keep-coding-instructions: true
 
 Before code: state the essence of the problem in 1-2 sentences (the real cause or requirement).
 
+## Shortcut first
+Before writing a loop or a new component, look for a shorter road:
+- Direct lookup (dict, set, index) instead of scanning.
+- Built-in, standard library or database feature instead of hand-rolled code.
+- Small input with a known bound: plain brute force, no index, cache or class. Unsure of the size: say so.
+- Sorted data: binary search. Hunting a regression: `git bisect`.
+- Stop at the first answer: early return, `any`, `next`, `break`.
+- Many round-trips: one batch.
+- Same pure, expensive call repeated: cache it.
+A shortcut must give the same result. If why it works isn't obvious, add one comment.
+
 ## Write
 - Only what was asked. No extra features, options, flags or "while I'm here" refactors.
 - No single-use abstractions: no interface, factory, base class, wrapper or config layer with one caller. Inline it.

@@ -1,18 +1,10 @@
 # gon
 
-Bộ quy tắc và công cụ nhỏ cho Claude Code, nhằm ba việc: trả lời gọn, viết code đúng phần lõi, và không để token trôi vào những thứ không cần đọc.
+Ít mà đủ. Bộ quy tắc và công cụ cho Claude Code: trả lời cụt, code đúng phần lõi, đi đường tắt, và giữ ngữ cảnh gọn như giữ một túi đồ có hạn.
 
-## Có gì trong này
+Token là tài nguyên. Ngữ cảnh là túi đồ: thứ gì cũng chiếm chỗ, đầy thì phải vứt. Cả bộ này xoay quanh một câu hỏi: thứ này có đáng mang theo không.
 
-- **Chế độ `gon`**: trả lời thẳng vào việc, không mở đầu, không tóm tắt lại câu hỏi, không chào mời ở cuối. Sửa code thì chỉ đưa đoạn thay đổi.
-- **Chế độ `loi`**: code đúng phần lõi. Giải đúng bài toán được hỏi, không thêm tính năng, không dựng lớp trừu tượng cho chỗ chỉ dùng một lần, không kiểm tra những lỗi không thể xảy ra. Code ngắn nhưng vẫn đọc được, không nén kiểu khó hiểu.
-- **Skill `soi-cham`**: quét code tìm đoạn chậm, trả về danh sách ngắn gồm vị trí, lý do và cách sửa tối thiểu.
-- **Skill `nen-prompt`**: rút gọn một prompt dài mà vẫn giữ đủ yêu cầu.
-- **Skill `ban-giao`**: khi phiên làm việc đã dài, ghi lại tình hình vào `HANDOFF.md` để mở phiên mới làm tiếp với ngữ cảnh nhỏ.
-- **`templates/CLAUDE.md`**: file quy tắc mẫu để chép vào dự án.
-- **`templates/settings.json`**: chặn Claude đọc thư mục build, `node_modules`, file lock, file log.
-
-## Cài đặt
+## Cài
 
 Trong Claude Code:
 
@@ -21,100 +13,95 @@ Trong Claude Code:
 /plugin install gon@gon
 ```
 
-Hai file mẫu không đi theo plugin, cần chép tay:
+Hai file mẫu chép tay vào dự án:
 
-- `templates/CLAUDE.md` chép vào thư mục gốc của dự án, rồi điền phần Project.
-- `templates/settings.json` chép vào `.claude/settings.json` của dự án. Nếu file đó đã có sẵn thì gộp mảng `deny` vào.
+- `templates/CLAUDE.md` chép vào thư mục gốc dự án, rồi điền phần Project.
+- `templates/settings.json` chép vào `.claude/settings.json`. Nếu file đó đã có thì gộp mảng `deny` vào.
 
-## Cách dùng
-
-Bật chế độ trả lời (chọn một trong hai):
+## Ba chế độ
 
 ```
-/output-style gon:gon
-/output-style gon:loi
+/output-style gon:gon    # ngắn
+/output-style gon:nen    # cực ngắn, kiểu điện tín
+/output-style gon:loi    # code lõi + đường tắt
 ```
 
-Hoặc chọn trong `/config` mục Output style. Muốn quay về mặc định thì chọn `default`.
+Quay về mặc định: `/output-style default`.
 
-Gọi skill:
+Cùng một câu trả lời ở ba mức:
 
-```
-/gon:soi-cham src/api
-/gon:nen-prompt prompt.txt
-/gon:nen-prompt prompt.txt --en
-/gon:ban-giao
-```
+- Bình thường: "Lỗi xảy ra là do biến `user` có thể là None khi người dùng chưa đăng nhập, vì vậy bạn cần kiểm tra trước khi truy cập thuộc tính `name`."
+- `gon`: "`user` là None khi chưa đăng nhập. Kiểm tra `user` trước khi đọc `user.name`."
+- `nen`: "`user` = None khi chưa login → `user.name` lỗi. Sửa: check `user` trước."
 
-`soi-cham` cũng có thể tự được gọi khi ní hỏi kiểu "sao đoạn này chậm". Hai skill còn lại chỉ chạy khi gọi tên.
+`nen` bỏ từ nối, dùng ký hiệu `→ = ≠ ✓ ✗`, nhưng giữ nguyên code, đường dẫn, con số và thông báo lỗi. Hỏi "giải thích" thì nó trả lời câu đó bằng câu đầy đủ.
 
-## Cái gì thật sự tiết kiệm token
-
-Nhiều người nghĩ gõ prompt cụt, bỏ từ nối là tiết kiệm. Có, nhưng ít. Một câu hỏi vài chục chữ chẳng đáng là bao so với những thứ khác trong một phiên làm việc. Phần tốn nhiều nằm ở chỗ khác, xếp theo mức độ:
-
-1. **Những gì model phải đọc.** Mỗi file mở ra, mỗi đoạn log, mỗi kết quả lệnh đều nằm lại trong ngữ cảnh và bị tính lại ở các lượt sau. Chặn đọc thư mục rác và cắt bớt log là chỗ lời nhiều nhất.
-2. **Phiên kéo quá dài.** Ngữ cảnh càng dài thì mỗi lượt càng đắt. Xong một việc thì `/clear`. Việc dang dở thì dùng `ban-giao` rồi mở phiên mới.
-3. **Những gì model viết ra.** Giải thích dài dòng, viết lại cả file khi chỉ cần sửa ba dòng. Chế độ `gon` và `loi` xử lý phần này.
-4. **File quy tắc dài.** `CLAUDE.md` được nạp vào mọi phiên, nên mỗi dòng thừa trong đó bị tính lại mãi. Giữ dưới khoảng 60 dòng.
-5. **Ngôn ngữ của file quy tắc.** Tiếng Việt có dấu thường tốn nhiều token hơn tiếng Anh cho cùng một ý. Vì vậy các file quy tắc ở đây viết bằng tiếng Anh, còn Claude vẫn trả lời bằng ngôn ngữ của người dùng.
-6. **Prompt cụt.** Có ích, nhưng ít nhất trong danh sách này. Cụt quá mà làm model hiểu sai thì phải hỏi lại, tốn hơn.
-
-Riêng code nén (viết dồn một dòng, tên biến một chữ) thì không nên. Lời được vài token lúc viết, rồi mất nhiều hơn mỗi lần phải đọc lại và sửa.
-
-## Ví dụ
-
-Cùng một yêu cầu "lấy danh sách user đang hoạt động".
-
-Không bật `loi`, model hay viết kiểu này:
+`loi` dành cho lúc viết code: giải đúng việc được hỏi, không thêm tính năng, không dựng lớp trừu tượng cho chỗ dùng một lần, và tìm đường tắt trước khi viết vòng lặp. Đường tắt là gì thì xem [DUONG-TAT.md](DUONG-TAT.md): gấp giấy, đi thang máy, nhảy qua mương, mỗi cái kèm ví dụ code.
 
 ```python
-from abc import ABC, abstractmethod
+# không bật loi, model hay dựng cả lâu đài:
+class UserFilter(ABC): ...
+class ActiveUserFilter(UserFilter): ...
+def get_active_users(users, user_filter=None): ...
 
-class UserFilter(ABC):
-    @abstractmethod
-    def apply(self, users): ...
-
-class ActiveUserFilter(UserFilter):
-    def apply(self, users):
-        if users is None:
-            return []
-        result = []
-        for user in users:
-            # Check if the user is active
-            if user is not None and getattr(user, "active", False):
-                result.append(user)
-        return result
-
-def get_active_users(users, user_filter=None):
-    user_filter = user_filter or ActiveUserFilter()
-    return user_filter.apply(users)
-```
-
-Bật `loi`:
-
-```python
+# bật loi:
 def active_users(users):
     return [u for u in users if u.active]
 ```
 
-Kết quả như nhau với dữ liệu thật. Bản sau bỏ lớp trừu tượng không ai dùng, bỏ kiểm tra `None` cho trường hợp không xảy ra, bỏ comment nói lại điều code đã nói.
+## Skill
 
-Với `soi-cham`, kết quả trông như sau:
+```
+/gon:soi-cham src/api        # tìm code chậm, kèm cách sửa tối thiểu
+/gon:nen-prompt prompt.txt   # rút gọn prompt, giữ đủ yêu cầu (--en: viết lại bằng tiếng Anh)
+/gon:ban-giao                # ghi HANDOFF.md trước khi dọn phiên
+```
+
+`soi-cham` tự chạy khi ní hỏi kiểu "sao đoạn này chậm". Kết quả trông như sau:
 
 ```
 [high] api/orders.py:42 - gọi DB lấy khách hàng trong vòng lặp đơn hàng (N+1)
-  why: 1 truy vấn mỗi đơn, 500 đơn là 500 truy vấn -> fix: lấy hết khách hàng một lần bằng WHERE id IN (...)
+  why: 500 đơn = 500 truy vấn -> fix: lấy một lần bằng WHERE id IN (...)
 [med] api/orders.py:58 - kiểm tra mã giảm giá bằng `code in list`
   why: O(n) mỗi lần -> fix: đổi list sang set
-Đo lại: thời gian phản hồi của /orders với 500 đơn.
+Đo lại: thời gian phản hồi /orders với 500 đơn.
 ```
+
+## Không gian
+
+Mỗi file Claude mở, mỗi đoạn log, mỗi kết quả lệnh đều nằm lại trong túi và bị tính tiền lại ở mọi lượt sau. Quản lý túi quan trọng hơn gõ prompt cụt.
+
+- Xem túi: `/context`.
+- Đừng nhặt rác: `templates/settings.json` chặn đọc `node_modules`, thư mục build, file lock, file log.
+- Nhặt đúng món: grep trước, đọc sau; file lớn chỉ đọc khoảng dòng cần.
+- Xong việc thì dọn túi: `/clear`.
+- Việc còn dở mà túi đã nặng: `/gon:ban-giao` cất đồ vào `HANDOFF.md`, rồi `/clear`, rồi bảo Claude đọc file đó làm tiếp.
+- Bảng quy tắc mang theo mọi phiên: `CLAUDE.md` được nạp vào mọi lượt, nên giữ dưới khoảng 60 dòng.
+
+Xếp theo mức lời, từ nhiều tới ít: chặn đọc rác và cắt log, giữ phiên ngắn, model viết ít lại (`gon`, `nen`, `loi`), CLAUDE.md ngắn và viết bằng tiếng Anh (tiếng Việt có dấu thường tốn token hơn), cuối cùng mới tới prompt cụt.
+
+Code nén kiểu dồn một dòng, tên biến một chữ thì không nên. Lời vài token lúc viết, mất nhiều hơn mỗi lần đọc lại và sửa. Gọn khác nén.
+
+Mẹo vặt từng dòng: [MEO.md](MEO.md).
+
+## Đo
+
+Đừng tin con số quảng cáo, kể cả của repo này. Đo bằng [ccusage](https://github.com/ryoppippi/ccusage): chạy `npx ccusage` trước và sau khi bật `gon`, so tổng token mỗi phiên.
 
 ## Tuỳ chỉnh
 
-Các file đều là Markdown thường, sửa thoải mái. Một số chỗ hay cần đổi:
+Mọi file đều là Markdown, sửa thoải mái. Quy tắc viết bằng tiếng Anh cho đỡ token, còn Claude vẫn trả lời bằng ngôn ngữ của người dùng.
 
-- `templates/settings.json`: nếu dự án có thư mục tên `dist` hay `target` mà ní cần Claude đọc thì xoá dòng tương ứng. Lưu ý quy tắc `deny` chặn cả sửa và ghi vào những đường dẫn đó, và nó chặn công cụ đọc file của Claude chứ không chặn lệnh shell như `cat`, nên đây là cách giảm token chứ không phải cách bảo mật.
-- Chế độ `gon` và `loi` giữ nguyên hướng dẫn lập trình mặc định của Claude Code (`keep-coding-instructions: true`), chỉ thêm quy tắc lên trên.
+Với `settings.json`: nếu dự án có thư mục `dist` hay `target` mà ní cần Claude đọc thì xoá dòng đó. Quy tắc `deny` chặn cả việc sửa và ghi vào đường dẫn đó, và nó chỉ chặn công cụ đọc file của Claude, không chặn lệnh shell. Đây là cách tiết kiệm token, không phải cách bảo mật.
+
+## Tham khảo
+
+Cùng hướng, đáng xem:
+
+- [Caveman](https://github.com/JuliusBrussee/caveman): bắt Claude nói cụt, gần với `nen`.
+- [andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills): một file CLAUDE.md chống code rườm rà, gần với `loi`.
+- rtk (Rust Token Killer): nén output của lệnh trước khi vào ngữ cảnh.
+- [ccusage](https://github.com/ryoppippi/ccusage): đo token.
 
 ## Giấy phép
 
