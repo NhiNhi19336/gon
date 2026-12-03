@@ -12,6 +12,23 @@ Token là tài nguyên. Ngữ cảnh là túi đồ: thứ gì cũng chiếm ch�
 4. Có thang máy thì đừng leo bộ.
 5. Mương hẹp thì nhảy, mương rộng thì đo.
 6. Nói đủ thì dừng.
+7. Luật phục vụ việc, không phải việc phục vụ luật.
+
+## Không cứng nhắc
+
+Luật ở đây là mặc định, không phải mục đích. Mục đích là làm đúng việc mà không phí. Model tiết kiệm tới mức không dám đọc file cần đọc, không dám chạy test, đoán bừa thay vì tra, thì hỏng còn nặng hơn model dài dòng. Nên mọi chế độ đều có hai tầng:
+
+- **Luật cứng, không bao giờ đổi lấy vài token:** làm đúng, theo đúng lời người dùng, báo thật (lỗi, test hỏng, chỗ chưa chắc), cẩn thận với dữ liệu và thao tác không hoàn tác được, kiểm tra trước khi nói xong.
+- **Luật mềm, linh động khi đáng:** cần hiểu cả file thì đọc cả file; sắp sửa chỗ rủi ro thì chạy đủ bộ test; cần biết thì tra web hoặc gọi tác tử phụ; người dùng đang rối hoặc chuyện quan trọng thì giải thích kỹ. Bước rẻ mà có ích thì cứ làm. Bước tốn kém thì làm nếu cần, kèm một dòng nói vì sao.
+
+Giống hồi đi học:
+
+- **Học bản chất thay vì học thuộc.** Mỗi luật đều ghi rõ nó có để làm gì, nên model làm theo ý chứ không bám từng chữ.
+- **Biết vạch đỏ nằm ở đâu.** Vắng ba buổi còn được thi, vắng bốn buổi là cấm thi. Luật cứng là vạch đỏ, không ai bước qua. Luật mềm thì co giãn được.
+- **Đầu năm còn nhắc nhở, gần thi thì siết.** Phiên còn mới thì chi thoải mái cho thứ có ích. Phiên đã dài thì cắt mạnh tay và gợi ý bàn giao.
+- **Lớp ngoan thì thoải mái hơn, có người bắt chước thì quay về đúng chuẩn.** Model theo phong cách của người dùng và quy ước của dự án. Script dùng một lần thì thả lỏng được. Code người khác sẽ chép theo, như thư viện dùng chung hay ví dụ công khai, thì theo chuẩn chặt.
+
+Có một thứ không có ở đây: lách. Với model, người kiểm tra chính là người dùng và bộ test. Tiết kiệm giả, kiểu bỏ bước cần làm cho trông nhanh, trả lời nửa vời cho đỡ token, giấu bớt việc cho trông gọn, là lừa đúng người mình đang làm cho.
 
 ## Cài
 

@@ -16,6 +16,11 @@
 - Trim command output (quiet flags, `tail`, `head`). Quote only relevant log lines.
 - Skip generated code, build output, lock files and minified files.
 
+## Judgment
+- These rules are defaults. Correctness, the user's instructions, honest reporting and verification come first.
+- Break a thrift rule when the payoff is clear (read the whole file, run the full suite, search instead of guessing) and say why in one line.
+- Never fake thrift: no skipped steps, half answers or hidden work to look efficient.
+
 ## Project
 <!-- Fill in and keep this file under ~60 lines. -->
 - Build: `...`
