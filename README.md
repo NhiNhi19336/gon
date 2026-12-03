@@ -4,6 +4,15 @@
 
 Token là tài nguyên. Ngữ cảnh là túi đồ: thứ gì cũng chiếm chỗ, đầy thì phải vứt. Cả bộ này xoay quanh một câu hỏi: thứ này có đáng mang theo không.
 
+## Luật sinh tồn
+
+1. Mang ít, mang đúng: chỉ đọc thứ cần cho việc đang làm.
+2. Đồ đã có trong túi thì đừng nhặt lại.
+3. Túi nặng thì cất kho rồi dọn.
+4. Có thang máy thì đừng leo bộ.
+5. Mương hẹp thì nhảy, mương rộng thì đo.
+6. Nói đủ thì dừng.
+
 ## Cài
 
 Trong Claude Code:
@@ -13,10 +22,11 @@ Trong Claude Code:
 /plugin install gon@gon
 ```
 
-Hai file mẫu chép tay vào dự án:
+Ba file mẫu trong `templates/` chép tay:
 
-- `templates/CLAUDE.md` chép vào thư mục gốc dự án, rồi điền phần Project.
-- `templates/settings.json` chép vào `.claude/settings.json`. Nếu file đó đã có thì gộp mảng `deny` vào.
+- `CLAUDE.md` chép vào thư mục gốc dự án, rồi điền phần Project.
+- `settings.json` chép vào `.claude/settings.json`. Nếu file đó đã có thì gộp mảng `deny` vào.
+- `tui.py` là thanh túi, xem mục [Thanh túi](#thanh-túi).
 
 ## Ba chế độ
 
@@ -52,41 +62,101 @@ def active_users(users):
 ## Skill
 
 ```
-/gon:soi-cham src/api        # tìm code chậm, kèm cách sửa tối thiểu
-/gon:nen-prompt prompt.txt   # rút gọn prompt, giữ đủ yêu cầu (--en: viết lại bằng tiếng Anh)
-/gon:ban-giao                # ghi HANDOFF.md trước khi dọn phiên
+/gon:soi-tui                 # cái gì đang chiếm chỗ trong túi
+/gon:duong-tat src/          # chỗ nào đang leo cầu thang mà có thang máy
+/gon:soi-cham src/api        # code chậm ở đâu, sửa tối thiểu thế nào
+/gon:nen-prompt CLAUDE.md    # gọt prompt hoặc file quy tắc (--en: viết lại bằng tiếng Anh)
+/gon:ban-giao                # cất đồ vào HANDOFF.md trước khi dọn phiên
 ```
 
-`soi-cham` tự chạy khi ní hỏi kiểu "sao đoạn này chậm". Kết quả trông như sau:
+`soi-tui`, `duong-tat` và `soi-cham` cũng tự chạy khi ní hỏi kiểu "sao tốn token thế", "rút gọn đoạn này", "sao chậm".
+
+`duong-tat` trả về từng chỗ kèm số dòng bớt được:
+
+```
+utils/report.py:12  đếm bằng dict + vòng lặp → Counter(words).most_common(3)  (-5 dòng)
+api/auth.py:40      if/elif trả về từng mã lỗi → bảng tra dict  (-14 dòng)
+api/users.py:88     cờ found + break → any(u.banned for u in users)  (-4 dòng)
+```
+
+`soi-cham` thì xếp theo mức nặng:
 
 ```
 [high] api/orders.py:42 - gọi DB lấy khách hàng trong vòng lặp đơn hàng (N+1)
   why: 500 đơn = 500 truy vấn -> fix: lấy một lần bằng WHERE id IN (...)
 [med] api/orders.py:58 - kiểm tra mã giảm giá bằng `code in list`
   why: O(n) mỗi lần -> fix: đổi list sang set
-Đo lại: thời gian phản hồi /orders với 500 đơn.
 ```
 
 ## Không gian
 
-Mỗi file Claude mở, mỗi đoạn log, mỗi kết quả lệnh đều nằm lại trong túi và bị tính tiền lại ở mọi lượt sau. Quản lý túi quan trọng hơn gõ prompt cụt.
+Mỗi file Claude mở, mỗi đoạn log, mỗi kết quả lệnh đều nằm lại trong túi và bị tính lại ở mọi lượt sau. Quản lý túi quan trọng hơn gõ prompt cụt.
 
-- Xem túi: `/context`.
-- Đừng nhặt rác: `templates/settings.json` chặn đọc `node_modules`, thư mục build, file lock, file log.
-- Nhặt đúng món: grep trước, đọc sau; file lớn chỉ đọc khoảng dòng cần.
-- Xong việc thì dọn túi: `/clear`.
-- Việc còn dở mà túi đã nặng: `/gon:ban-giao` cất đồ vào `HANDOFF.md`, rồi `/clear`, rồi bảo Claude đọc file đó làm tiếp.
-- Bảng quy tắc mang theo mọi phiên: `CLAUDE.md` được nạp vào mọi lượt, nên giữ dưới khoảng 60 dòng.
+- **Hành trang gốc.** System prompt, mô tả tool, MCP server, CLAUDE.md và memory được nạp trước cả câu đầu tiên. Ở một phiên đo thử, phần này đã hơn 90 nghìn token. MCP server nào không dùng thì tắt, CLAUDE.md giữ dưới khoảng 60 dòng.
+- **Đừng nhặt rác.** `templates/settings.json` chặn đọc `node_modules`, thư mục build, file lock, file log.
+- **Nhặt đúng món.** Grep trước, đọc sau. File lớn thì chỉ đọc khoảng dòng cần.
+- **Viết cũng chiếm chỗ.** Nội dung Claude ghi ra file nằm lại trong túi y như đồ nhặt vào. Sửa ba dòng thì đưa ba dòng, đừng ghi lại cả file.
+- **Xong việc thì dọn túi:** `/clear`.
+- **Việc còn dở mà túi đã nặng:** `/gon:ban-giao` cất đồ vào `HANDOFF.md`, rồi `/clear`, rồi bảo Claude đọc file đó làm tiếp.
 
-Xếp theo mức lời, từ nhiều tới ít: chặn đọc rác và cắt log, giữ phiên ngắn, model viết ít lại (`gon`, `nen`, `loi`), CLAUDE.md ngắn và viết bằng tiếng Anh (tiếng Việt có dấu thường tốn token hơn), cuối cùng mới tới prompt cụt.
+Xếp theo mức lời, từ nhiều tới ít: chặn đọc rác và cắt log, giữ phiên ngắn, gọt hành trang gốc, model viết ít lại (`gon`, `nen`, `loi`), cuối cùng mới tới prompt cụt.
 
 Code nén kiểu dồn một dòng, tên biến một chữ thì không nên. Lời vài token lúc viết, mất nhiều hơn mỗi lần đọc lại và sửa. Gọn khác nén.
 
 Mẹo vặt từng dòng: [MEO.md](MEO.md).
 
+## Thanh túi
+
+Hiện ngay dưới ô nhập: túi đầy bao nhiêu, đang bật chế độ nào. Xanh dưới 50%, vàng dưới 80%, đỏ từ 80% kèm lời nhắc bàn giao.
+
+```
+■■■■□□□□□□ 41% 82k/200k · gon:nen · Opus
+```
+
+Cài: chép `templates/tui.py` vào `~/.claude/tui.py` (repo public thì tải thẳng được):
+
+```
+curl -o ~/.claude/tui.py https://raw.githubusercontent.com/NhiNhi19336/gon/main/templates/tui.py
+```
+
+Rồi thêm vào `~/.claude/settings.json`:
+
+```json
+{
+  "statusLine": { "type": "command", "command": "python3 ~/.claude/tui.py" }
+}
+```
+
+Windows thì đổi `python3` thành `python`.
+
 ## Đo
 
-Đừng tin con số quảng cáo, kể cả của repo này. Đo bằng [ccusage](https://github.com/ryoppippi/ccusage): chạy `npx ccusage` trước và sau khi bật `gon`, so tổng token mỗi phiên.
+Đừng tin con số quảng cáo, kể cả của repo này. `/gon:soi-tui` đọc nhật ký của phiên đang chạy và cho biết túi đang chứa gì. Ví dụ:
+
+```
+Túi: 64.3k token · 22 lượt · 3f1c9a0e.jsonl
+  hành trang gốc     21.4k  system prompt, tool, MCP, CLAUDE.md
+  đồ nhặt vào       ~28.7k  kết quả tool, tin nhắn
+  Claude viết ra      9.6k
+  hệ thống chèn      ~4.6k  nhắc nhở, danh sách tool/skill
+Nặng nhất:
+   ~11.2k  Read      package-lock.json
+    ~6.3k  Bash      npm test ×2
+    ~4.1k  Read      src/api/orders.ts ×3
+Gợi ý:
+  - package-lock.json: file rác → chặn trong .claude/settings.json
+  - npm test: output dài → | tail -n 50, cờ -q
+  - src/api/orders.ts: đọc 3 lần → file chưa đổi thì khỏi đọc lại
+```
+
+Số tổng và số Claude viết ra lấy từ số liệu thật mà API trả về mỗi lượt. Số của từng món có dấu `~` là ước lượng: mức tăng thật của mỗi lượt được chia cho các món nhặt vào lượt đó theo kích thước. Script tự đo tỉ lệ ký tự trên token cho từng phiên. Ở một phiên đo thử, một token chỉ khoảng 1,8 ký tự, nên đừng nhẩm theo kiểu bốn ký tự một token.
+
+Chạy ngoài Claude Code cũng được:
+
+```
+python3 plugins/gon/skills/soi-tui/soi_tui.py              # phiên mới nhất của thư mục đang đứng
+python3 plugins/gon/skills/soi-tui/soi_tui.py <session-id> --top 20
+```
 
 ## Tuỳ chỉnh
 
@@ -94,14 +164,7 @@ Mọi file đều là Markdown, sửa thoải mái. Quy tắc viết bằng ti�
 
 Với `settings.json`: nếu dự án có thư mục `dist` hay `target` mà ní cần Claude đọc thì xoá dòng đó. Quy tắc `deny` chặn cả việc sửa và ghi vào đường dẫn đó, và nó chỉ chặn công cụ đọc file của Claude, không chặn lệnh shell. Đây là cách tiết kiệm token, không phải cách bảo mật.
 
-## Tham khảo
-
-Cùng hướng, đáng xem:
-
-- [Caveman](https://github.com/JuliusBrussee/caveman): bắt Claude nói cụt, gần với `nen`.
-- [andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills): một file CLAUDE.md chống code rườm rà, gần với `loi`.
-- rtk (Rust Token Killer): nén output của lệnh trước khi vào ngữ cảnh.
-- [ccusage](https://github.com/ryoppippi/ccusage): đo token.
+Script chỉ dùng thư viện chuẩn của Python 3, không cần cài thêm gì.
 
 ## Giấy phép
 

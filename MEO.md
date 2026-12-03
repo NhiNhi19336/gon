@@ -31,4 +31,6 @@ Mỗi mẹo một dòng.
 - Model mạnh để dành cho bài khó.
 
 ## Đo
-- `npx ccusage`: xem mỗi ngày, mỗi phiên tốn bao nhiêu token. Đo trước và sau khi bật `gon` thì mới biết lời được bao nhiêu.
+- `/gon:soi-tui`: món nào nặng nhất trong túi, món nào bị nhặt lại nhiều lần.
+- Bật thanh túi (`templates/tui.py`) để lúc nào cũng thấy túi đầy tới đâu.
+- Soi túi trước và sau khi bật `gon` thì mới biết lời được bao nhiêu.
