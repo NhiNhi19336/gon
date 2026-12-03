@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Phân tích ngữ cảnh: thành phần nào chiếm bao nhiêu token trong một phiên Claude Code.
 
-Dùng: python3 ngu_canh.py [session-id | file.jsonl] [--top N]
-Không có tham số: phiên mới nhất của thư mục hiện tại.
+Dùng:
+  python3 ngu_canh.py [session-id | file.jsonl] [--top N]   phân rã một phiên (mặc định: phiên mới nhất)
+  python3 ngu_canh.py --ds [N]                              liệt kê N phiên gần nhất của thư mục hiện tại
+  python3 ngu_canh.py --so-sanh A B                         so sánh hai phiên (id hoặc đường dẫn)
 
 Số tổng lấy từ usage thật mà API trả về mỗi lượt. Số của từng mục là ước lượng:
 mức tăng ngữ cảnh thật của mỗi lượt được phân bổ cho các mục đầu vào của lượt đó theo kích thước.
@@ -12,6 +14,7 @@ import json
 import os
 import re
 import sys
+import time
 from collections import defaultdict
 
 CTX_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
@@ -20,16 +23,22 @@ GENERATED = re.compile(r"node_modules/|/dist/|/build/|/target/|\.min\.(js|css)$|
 SKIP_HINT = ("Edit", "Write", "MultiEdit", "NotebookEdit", "TodoWrite")
 
 
+def project_files():
+    root = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "projects")
+    slug = re.sub(r"[^A-Za-z0-9]", "-", os.getcwd())
+    files = glob.glob(os.path.join(root, slug, "*.jsonl")) or glob.glob(os.path.join(root, "*", "*.jsonl"))
+    return root, files
+
+
 def find_transcript(arg):
     if arg and arg.endswith(".jsonl"):
         return arg
-    root = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "projects")
+    root, files = project_files()
     if arg:
         hits = glob.glob(os.path.join(root, "*", arg + ".jsonl"))
         if hits:
             return hits[0]
-    slug = re.sub(r"[^A-Za-z0-9]", "-", os.getcwd())
-    files = glob.glob(os.path.join(root, slug, "*.jsonl")) or glob.glob(os.path.join(root, "*", "*.jsonl"))
+        sys.exit("Không thấy phiên " + arg)
     if not files:
         sys.exit("Không thấy transcript nào trong " + root)
     return max(files, key=os.path.getmtime)
@@ -76,7 +85,7 @@ def size(content):
 
 
 def parse(path):
-    """Mỗi lượt gọi model là một bước: kích thước ngữ cảnh thật + các mục đầu vào kể từ lượt trước."""
+    """Mỗi lượt gọi model là một bước: usage thật + các mục đầu vào kể từ lượt trước."""
     steps, items, uses, last_id, out = [], [], {}, None, 0
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -89,9 +98,9 @@ def parse(path):
             msg = d.get("message") or {}
             if d.get("type") == "assistant":
                 usage = msg.get("usage") or {}
-                ctx = sum(usage.get(k) or 0 for k in CTX_KEYS)
-                if ctx and msg.get("id") != last_id:
-                    steps.append({"ctx": ctx, "out": out, "items": items})
+                parts = [usage.get(k) or 0 for k in CTX_KEYS]
+                if sum(parts) and msg.get("id") != last_id:
+                    steps.append({"ctx": sum(parts), "u": parts, "out": out, "items": items})
                     items, last_id, out = [], msg.get("id"), 0
                 out = max(out, usage.get("output_tokens") or 0)
                 for b in msg.get("content") or []:
@@ -111,6 +120,8 @@ def parse(path):
                     elif b.get("type") == "text":
                         items.append({"tool": "Tin nhắn", "label": b["text"].strip().replace("\n", " "),
                                       "w": len(b["text"]), "ranged": False})
+    if steps:
+        steps[-1]["tail"] = out  # output của lượt cuối, chưa có lượt nào sau để ghi nhận
     return steps
 
 
@@ -133,7 +144,9 @@ def attribute(steps):
 
 
 def k(n):
-    return "%.1fk" % (n / 1000) if n >= 1000 else "%d" % n
+    if abs(n) >= 1e6:
+        return "%.2fM" % (n / 1e6)
+    return "%.1fk" % (n / 1000) if abs(n) >= 1000 else "%d" % n
 
 
 def clip(s, n):
@@ -159,19 +172,11 @@ def hints(rows, base, now):
     if base and base > 40000:
         out.append("nền %s → tắt MCP server không dùng, rút gọn CLAUDE.md (/gon:nen-prompt CLAUDE.md)" % k(base))
     if now > 120000:
-        out.append("ngữ cảnh %s → mỗi lượt gửi lại toàn bộ; xong việc /clear, dở thì /gon:ban-giao" % k(now))
+        out.append("ngữ cảnh %s → mỗi lượt gửi lại toàn bộ; xong việc /clear, còn dở thì /compact" % k(now))
     return out[:6]
 
 
-def main(argv):
-    top, arg = 10, None
-    while argv:
-        a = argv.pop(0)
-        if a == "--top" and argv:
-            top = int(argv.pop(0))
-        elif a:
-            arg = a
-    path = find_transcript(arg)
+def report(path, top):
     steps = parse(path)
     if len(steps) < 2:
         sys.exit("Phiên còn quá ngắn để phân tích: " + path)
@@ -198,7 +203,7 @@ def main(argv):
     print("  %-14s %7s  %s" % ("nền" if not start else "sau compact", k(base),
                                "system prompt, tool, MCP, CLAUDE.md" if not start else "bản tóm tắt + nền"))
     print("  %-14s %7s  %s" % ("đầu vào", "~" + k(picked), "tool result, tin nhắn"))
-    print("  %-14s %7s" % ("output model", k(sum(s["out"] for s in window))))
+    print("  %-14s %7s" % ("output model", k(sum(s["out"] for s in window) + steps[-1].get("tail", 0))))
     print("  %-14s %7s  %s" % ("hệ thống chèn", "~" + k(sum(s["system"] for s in window)), "reminder, danh sách tool/skill"))
     if rows:
         print("Lớn nhất:")
@@ -213,6 +218,76 @@ def main(argv):
         for t in tips:
             print("  - " + t)
     print("(~ ước lượng; phiên này ~%.1f ký tự/token)" % ratio)
+
+
+def metrics(path):
+    """Số liệu thật của cả phiên, không ước lượng."""
+    steps = parse(path)
+    if not steps:
+        sys.exit("Phiên chưa có lượt gọi model nào: " + path)
+    n = len(steps)
+    out = sum(s["out"] for s in steps) + steps[-1].get("tail", 0)
+    return [
+        ("lượt", n),
+        ("ngữ cảnh cuối", steps[-1]["ctx"]),
+        ("nền", steps[0]["ctx"]),
+        ("tăng / lượt", (steps[-1]["ctx"] - steps[0]["ctx"]) / max(n - 1, 1)),
+        ("output", out),
+        ("output / lượt", out / n),
+        ("input đã xử lý", sum(s["ctx"] for s in steps)),
+        ("  cache read", sum(s["u"][2] for s in steps)),
+        ("  cache write", sum(s["u"][1] for s in steps)),
+        ("  không cache", sum(s["u"][0] for s in steps)),
+    ]
+
+
+def compare(a, b):
+    pa, pb = find_transcript(a), find_transcript(b)
+    ma, mb = metrics(pa), metrics(pb)
+    print("%-16s %10s %10s %8s" % ("", "A", "B", "B/A"))
+    for (label, va), (_, vb) in zip(ma, mb):
+        delta = "%+d%%" % round(100 * (vb - va) / va) if va else "-"
+        print("%-16s %10s %10s %8s" % (label, k(va), k(vb), delta))
+    print("A = %s\nB = %s" % (os.path.basename(pa), os.path.basename(pb)))
+    print("(số thật từ usage của API; chỉ có ý nghĩa khi hai phiên làm cùng một việc)")
+
+
+def first_prompt(path):
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            content = (d.get("message") or {}).get("content")
+            if d.get("type") == "user" and isinstance(content, str) and not d.get("isMeta"):
+                return content.strip().replace("\n", " ")
+    return ""
+
+
+def list_sessions(n):
+    _, files = project_files()
+    for p in sorted(files, key=os.path.getmtime, reverse=True)[:n]:
+        stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(p)))
+        sid = os.path.basename(p)[:-6]
+        print("%s  %s  %6s  %s" % (stamp, sid, "%dKB" % (os.path.getsize(p) // 1024), clip(first_prompt(p), 50)))
+
+
+def main(argv):
+    top, arg = 10, None
+    while argv:
+        a = argv.pop(0)
+        if a == "--so-sanh":
+            if len(argv) < 2:
+                sys.exit("Cần hai phiên: --so-sanh A B")
+            return compare(argv[0], argv[1])
+        if a == "--ds":
+            return list_sessions(int(argv[0]) if argv and argv[0].isdigit() else 10)
+        if a == "--top" and argv:
+            top = int(argv.pop(0))
+        elif a:
+            arg = a
+    report(find_transcript(arg), top)
 
 
 if __name__ == "__main__":

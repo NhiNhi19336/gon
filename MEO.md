@@ -23,8 +23,7 @@ Mỗi mẹo một dòng.
 ## Phiên
 - `/context`: mức dùng ngữ cảnh.
 - `/clear`: xoá ngữ cảnh khi xong việc.
-- `/compact`: nén ngữ cảnh khi cần giữ mạch.
-- `/gon:ban-giao` trước `/clear` nếu việc còn dở.
+- `/compact`: việc còn dở mà ngữ cảnh lớn thì nén lại, giữ mạch.
 - Đọc nhiều file hoặc chạy test dài: giao `worker`, phiên chính chỉ nhận báo cáo.
 - Việc lớn nhiều phần: `/gon:chia-viec`, phần độc lập chạy song song.
 
@@ -35,4 +34,4 @@ Mỗi mẹo một dòng.
 ## Đo
 - `/gon:ngu-canh`: thành phần chiếm nhiều token nhất, file bị đọc lại.
 - Status line (`templates/statusline.py`): mức dùng ngữ cảnh theo thời gian thực.
-- Chạy `/gon:ngu-canh` trước và sau khi bật `gon` để so sánh.
+- `/gon:ngu-canh --so-sanh A B`: so hai phiên cùng việc, trước và sau một thay đổi.

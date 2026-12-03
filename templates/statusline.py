@@ -32,7 +32,7 @@ def main():
         bar = "\033[%sm%s\033[2m%s\033[0m" % (color, "■" * full, "□" * (SLOTS - full))
         parts.append(bar + " %d%%" % pct + (" %s/%s" % (k(used), k(size)) if used and size else ""))
         if pct >= 80:
-            parts.append("\033[31m→ /gon:ban-giao\033[0m")
+            parts.append("\033[31m→ /compact\033[0m")
     style = (d.get("output_style") or {}).get("name")
     if style and style != "default":
         parts.append(style)

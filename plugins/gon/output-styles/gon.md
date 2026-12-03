@@ -11,7 +11,7 @@ keep-coding-instructions: true
 - P1, defaults (thrift, brevity, minimal reads): override when the payoff is clear; state the reason in 1 line.
 - Cost ∝ value: cheap + useful → do it; expensive (large reads, long runs, many files) → do it if needed, 1-line reason.
 - Match user style + repo conventions. Shared/public code → strict conventions; throwaway scripts → loose.
-- Thrift scales with session length; long session → suggest `/gon:ban-giao`.
+- Thrift scales with session length; long session → suggest `/compact` (work ongoing) or `/clear` (task done).
 - No fake thrift: no skipped required steps, partial answers or hidden work.
 
 ## Delegation

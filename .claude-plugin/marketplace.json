@@ -1,12 +1,12 @@
 {
   "name": "gon",
-  "description": "Gọn: trả lời ngắn, code lõi, tiết kiệm token cho Claude Code",
+  "description": "Đo và kiểm soát ngữ cảnh cho Claude Code",
   "owner": { "name": "NhiNhi19336" },
   "plugins": [
     {
       "name": "gon",
       "source": "./plugins/gon",
-      "description": "Ba chế độ gon, nen, loi, tác tử phụ worker và mapper, skill chia việc, phân tích ngữ cảnh, đường tắt, soi code chậm, nén prompt, bàn giao phiên"
+      "description": "Ba chế độ gon, nen, loi, tác tử phụ worker và mapper, phân tích và so sánh ngữ cảnh, skill chia việc, đường tắt, soi code chậm, nén prompt"
     }
   ]
 }
