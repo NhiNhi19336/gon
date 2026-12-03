@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Soi túi: cái gì đang chiếm chỗ trong ngữ cảnh của một phiên Claude Code.
+"""Phân tích ngữ cảnh: thành phần nào chiếm bao nhiêu token trong một phiên Claude Code.
 
-Dùng: python3 soi_tui.py [session-id | file.jsonl] [--top N]
-Không có tham số: lấy phiên mới nhất của thư mục đang đứng.
+Dùng: python3 ngu_canh.py [session-id | file.jsonl] [--top N]
+Không có tham số: phiên mới nhất của thư mục hiện tại.
 
-Số tổng lấy từ usage thật mà API trả về mỗi lượt. Số của từng món là ước lượng:
-mức tăng thật của mỗi lượt được chia cho các món nhặt vào lượt đó theo kích thước.
+Số tổng lấy từ usage thật mà API trả về mỗi lượt. Số của từng mục là ước lượng:
+mức tăng ngữ cảnh thật của mỗi lượt được phân bổ cho các mục đầu vào của lượt đó theo kích thước.
 """
 import glob
 import json
@@ -15,8 +15,8 @@ import sys
 from collections import defaultdict
 
 CTX_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
-DENSEST = 1.2  # ký tự/token: không món nào nén chặt hơn mức này, phần dư là do hệ thống chèn
-JUNK = re.compile(r"node_modules/|/dist/|/build/|/target/|\.min\.(js|css)$|\.map$|\.lock$|-lock\.(json|yaml)$|\.log$")
+DENSEST = 1.2  # ký tự/token tối thiểu; phần vượt quá tính cho nội dung hệ thống chèn
+GENERATED = re.compile(r"node_modules/|/dist/|/build/|/target/|\.min\.(js|css)$|\.map$|\.lock$|-lock\.(json|yaml)$|\.log$")
 SKIP_HINT = ("Edit", "Write", "MultiEdit", "NotebookEdit", "TodoWrite")
 
 
@@ -31,7 +31,7 @@ def find_transcript(arg):
     slug = re.sub(r"[^A-Za-z0-9]", "-", os.getcwd())
     files = glob.glob(os.path.join(root, slug, "*.jsonl")) or glob.glob(os.path.join(root, "*", "*.jsonl"))
     if not files:
-        sys.exit("Không thấy nhật ký phiên nào trong " + root)
+        sys.exit("Không thấy transcript nào trong " + root)
     return max(files, key=os.path.getmtime)
 
 
@@ -76,7 +76,7 @@ def size(content):
 
 
 def parse(path):
-    """Mỗi lượt gọi model là một bước: kích thước ngữ cảnh thật + những món nhặt vào kể từ lượt trước."""
+    """Mỗi lượt gọi model là một bước: kích thước ngữ cảnh thật + các mục đầu vào kể từ lượt trước."""
     steps, items, uses, last_id, out = [], [], {}, None, 0
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -115,7 +115,7 @@ def parse(path):
 
 
 def attribute(steps):
-    """Chia mức tăng thật của mỗi lượt cho các món theo kích thước. Trả về số ký tự/token của phiên."""
+    """Phân bổ mức tăng ngữ cảnh thật của mỗi lượt cho các mục theo kích thước. Trả về số ký tự/token của phiên."""
     ratios = []
     for prev, s in zip(steps, steps[1:]):
         s["rest"] = s["ctx"] - prev["ctx"] - s["out"]
@@ -146,20 +146,20 @@ def hints(rows, base, now):
         tool, label, tok, count = r["tool"], r["label"], r["tok"], r["count"]
         if tool in SKIP_HINT or tok < 1500:
             continue
-        if tool == "Read" and JUNK.search(label.replace("\\", "/")):
-            out.append("%s: file rác → chặn trong .claude/settings.json" % clip(label, 50))
+        if tool == "Read" and GENERATED.search(label.replace("\\", "/")):
+            out.append("%s: file sinh tự động → deny trong .claude/settings.json" % clip(label, 50))
         elif tool == "Read" and count > 1:
-            out.append("%s: đọc %d lần → file chưa đổi thì khỏi đọc lại" % (clip(label, 50), count))
+            out.append("%s: đọc %d lần → bỏ re-read khi file chưa đổi" % (clip(label, 50), count))
         elif tool == "Read" and not r["ranged"]:
-            out.append("%s: đọc cả file → grep trước, đọc khoảng dòng" % clip(label, 50))
+            out.append("%s: đọc cả file → grep trước, đọc theo khoảng dòng" % clip(label, 50))
         elif tool == "Bash":
             out.append("%s: output dài → | tail -n 50, cờ -q" % clip(label, 50))
         elif tool in ("Grep", "Glob"):
             out.append("%s: kết quả rộng → thu hẹp pattern, giới hạn số dòng" % clip(label, 50))
     if base and base > 40000:
-        out.append("hành trang gốc %s → tắt MCP server không dùng, gọn CLAUDE.md (/gon:nen-prompt CLAUDE.md)" % k(base))
+        out.append("nền %s → tắt MCP server không dùng, rút gọn CLAUDE.md (/gon:nen-prompt CLAUDE.md)" % k(base))
     if now > 120000:
-        out.append("túi %s → lượt nào cũng tính lại chừng ấy; xong việc /clear, dở thì /gon:ban-giao" % k(now))
+        out.append("ngữ cảnh %s → mỗi lượt gửi lại toàn bộ; xong việc /clear, dở thì /gon:ban-giao" % k(now))
     return out[:6]
 
 
@@ -174,7 +174,7 @@ def main(argv):
     path = find_transcript(arg)
     steps = parse(path)
     if len(steps) < 2:
-        sys.exit("Phiên còn quá ngắn để soi: " + path)
+        sys.exit("Phiên còn quá ngắn để phân tích: " + path)
     ratio = attribute(steps)
 
     start = max([i for i in range(1, len(steps)) if steps[i]["ctx"] < steps[i - 1]["ctx"] * 0.7] or [0])
@@ -194,18 +194,18 @@ def main(argv):
     for r in rows:
         by_tool[r["tool"]] += r["tok"]
 
-    print("Túi: %s token · %d lượt · %s" % (k(now), len(steps), os.path.basename(path)))
-    print("  %-16s %7s  %s" % ("hành trang gốc" if not start else "sau lần nén", k(base),
-                               "system prompt, tool, MCP, CLAUDE.md" if not start else "bản tóm tắt + hành trang"))
-    print("  %-16s %7s  %s" % ("đồ nhặt vào", "~" + k(picked), "kết quả tool, tin nhắn"))
-    print("  %-16s %7s" % ("Claude viết ra", k(sum(s["out"] for s in window))))
-    print("  %-16s %7s  %s" % ("hệ thống chèn", "~" + k(sum(s["system"] for s in window)), "nhắc nhở, danh sách tool/skill"))
+    print("Ngữ cảnh: %s token · %d lượt · %s" % (k(now), len(steps), os.path.basename(path)))
+    print("  %-14s %7s  %s" % ("nền" if not start else "sau compact", k(base),
+                               "system prompt, tool, MCP, CLAUDE.md" if not start else "bản tóm tắt + nền"))
+    print("  %-14s %7s  %s" % ("đầu vào", "~" + k(picked), "tool result, tin nhắn"))
+    print("  %-14s %7s" % ("output model", k(sum(s["out"] for s in window))))
+    print("  %-14s %7s  %s" % ("hệ thống chèn", "~" + k(sum(s["system"] for s in window)), "reminder, danh sách tool/skill"))
     if rows:
-        print("Nặng nhất:")
+        print("Lớn nhất:")
         for r in rows[:top]:
             times = " ×%d" % r["count"] if r["count"] > 1 else ""
             print("  %7s  %-9s %s%s" % ("~" + k(r["tok"]), clip(r["tool"], 9), clip(r["label"], 60), times))
-        print("Theo loại: " + " · ".join("%s %d%%" % (t, 100 * v / picked) for t, v in
+        print("Theo tool: " + " · ".join("%s %d%%" % (t, 100 * v / picked) for t, v in
                                         sorted(by_tool.items(), key=lambda x: -x[1])[:5] if picked))
     tips = hints(rows, base if not start else None, now)
     if tips:
