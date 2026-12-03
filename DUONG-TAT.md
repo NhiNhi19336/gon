@@ -2,7 +2,7 @@
 
 Muốn nối hai điểm trên tờ giấy, cách dài là kẻ một đường thẳng. Cách tắt là gấp tờ giấy cho hai điểm chạm nhau. Đi lên tầng 10 thì đi thang máy, không leo cầu thang. Gặp con mương nhỏ, nhìn là biết nhảy qua được, thì nhảy qua, không ai bắc cầu.
 
-Code cũng có những đường tắt như vậy. Chế độ `loi` được dặn phải tìm đường tắt trước khi viết. Dưới đây là bảy đường hay gặp nhất.
+Code cũng có những đường tắt như vậy. Chế độ `loi` được dặn phải tìm đường tắt trước khi viết. Dưới đây là mười hai đường hay gặp nhất.
 
 ## 1. Gấp giấy: tra thẳng thay vì dò
 
@@ -105,6 +105,103 @@ def fib(n):
 ```
 
 Không có `@cache`, `fib(40)` phải gọi hàm hơn trăm triệu lần. Có nó thì mỗi giá trị chỉ tính một lần, tức khoảng bốn mươi lần.
+
+## 8. Bản thô làm bàn đạp
+
+Bài khó thì viết bản thô trước: chậm nhưng chắc chắn đúng. Sau đó viết bản xịn, rồi dùng bản thô kiểm bản xịn trên hàng nghìn đầu vào ngẫu nhiên. Bản thô không bị vứt đi, nó thành trọng tài.
+
+```python
+def slow(xs):  # thô: thử mọi đoạn con, chắc đúng
+    return max(sum(xs[i:j]) for i in range(len(xs)) for j in range(i + 1, len(xs) + 1))
+
+def fast(xs):  # xịn: đi một lượt
+    best = cur = xs[0]
+    for x in xs[1:]:
+        cur = max(x, cur + x)
+        best = max(best, cur)
+    return best
+
+import random
+for _ in range(1000):
+    xs = [random.randint(-9, 9) for _ in range(random.randint(1, 12))]
+    assert slow(xs) == fast(xs)
+```
+
+## 9. San phẳng ở cửa vào
+
+Dữ liệu vào lồi lõm, mỗi nơi một kiểu, thì cán phẳng một lần ngay ở cửa. Từ đó trở vào, mọi hàm chỉ phải lo một dạng, khỏi rải `if` đoán dạng khắp nơi.
+
+```python
+# không san phẳng: hàm nào cũng phải tự dọn
+def is_vip(phone):
+    return phone.replace(" ", "").replace("+84", "0") in VIP
+
+def send_sms(phone, text):
+    api.send(phone.replace(" ", "").replace("+84", "0"), text)
+
+# san phẳng một lần ở cửa vào, bên trong khỏi lo
+phone = raw.replace(" ", "").replace("+84", "0")
+is_vip = phone in VIP
+api.send(phone, text)
+```
+
+## 10. Một chuyến làm nhiều việc
+
+Đang đi ngang qua thì làm luôn việc kia, đầu óc nhảy việc nhưng gom lại thành một chuyến. Đáng nhất khi mỗi chuyến đắt: đọc file lớn, gọi mạng, truy vấn database.
+
+```python
+# ba chuyến: đọc file log ba lần
+errors = sum("ERROR" in l for l in open(path))
+warns = sum("WARN" in l for l in open(path))
+slow = [l for l in open(path) if took_ms(l) > 1000]
+
+# một chuyến
+errors = warns = 0
+slow = []
+for l in open(path):
+    errors += "ERROR" in l
+    warns += "WARN" in l
+    if took_ms(l) > 1000:
+        slow.append(l)
+```
+
+Dây chuyền chồng chập: các khâu nối nhau bằng generator, dòng nào đọc vào là chạy qua hết các khâu luôn. Cả dây chuyền đi đúng một lượt, bộ nhớ gần như không tăng dù file lớn cỡ nào.
+
+```python
+rows = (parse(l) for l in open(path))
+big = (r for r in rows if r.amount > 1000)
+total = sum(r.amount for r in big)
+```
+
+Dữ liệu đã nằm sẵn trong bộ nhớ thì khác: `min(xs)`, `max(xs)`, `sum(xs)` chạy ba lượt vẫn nhanh và rõ hơn tự viết vòng lặp gom một lượt.
+
+## 11. Chạy song song việc không chờ nhau
+
+Ba việc không phụ thuộc nhau thì không cần xếp hàng.
+
+```python
+# tuần tự: chờ mạng ba lần
+user = await get_user(uid)
+orders = await get_orders(uid)
+coupons = await get_coupons(uid)
+
+# song song: chờ một lần
+user, orders, coupons = await asyncio.gather(
+    get_user(uid), get_orders(uid), get_coupons(uid)
+)
+```
+
+JavaScript thì dùng `Promise.all`. Việc sau cần kết quả của việc trước thì vẫn phải tuần tự.
+
+## 12. Mượn linh kiện
+
+Trước khi viết một hàm tiện ích, tìm xem dự án đã có chưa:
+
+```
+grep -rn "def format_money\|function formatMoney" src/
+```
+
+Có rồi thì dùng. Chưa có thì viết ngay tại chỗ cần. Đến khi có chỗ thứ hai cần dùng thật thì mới tách ra thành hàm dùng chung, lúc đó mới cho mượn.
 
 ## Khi nào không nên đi tắt
 

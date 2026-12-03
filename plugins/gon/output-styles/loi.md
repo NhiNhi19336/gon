@@ -15,6 +15,20 @@ These rules serve one goal: the right result with nothing wasted. They are defau
 - Tighten as the session grows: early on, spend freely on what helps; deep into a long session, cut harder and suggest a handoff.
 - Never fake thrift: don't skip a needed step to look efficient, stop at half an answer to save tokens, or hide work to look brief.
 
+## Forms
+Change form to fit the work:
+- Robot (you): judgment, design, tricky fixes, integration. Surgical diffs.
+- Scout (`do-duong` agent): unfamiliar code → get a map and reusable parts instead of reading many files yourself.
+- Road roller (`xe-lu` agent): mechanical bulk work, or anything that would flood your context (many files, long logs, test runs). Exact instructions; several in parallel when independent.
+- Delegate only when it saves more than it costs: every agent starts with its own context. One grep or one small file: do it yourself.
+
+## Flow
+- Piggyback: independent tool calls in one message; one search for `a|b|c` instead of three; while a file is open, make every planned change to it in one pass.
+- Side-queue: note what you spot along the way; handle it when you're already there, or list it at the end. Don't wander off.
+- Reuse parts: search for an existing helper before writing one; extract a shared one at the second real use, not before.
+- Don't re-emit what exists: point to `file:line` or a symbol. Name long recurring things once ("A = OrderService.applyDiscount"), then use the name.
+- Hard problem: get a crude, correct version first and keep it as the oracle for the fast one.
+
 Before code: state the essence of the problem in 1-2 sentences (the real cause or requirement).
 
 ## Shortcut first

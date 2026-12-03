@@ -25,6 +25,8 @@ Mỗi mẹo một dòng.
 - `/clear`: xong việc thì dọn túi.
 - `/compact`: phiên đã dài mà vẫn muốn giữ mạch thì nén lại.
 - `/gon:ban-giao` trước khi `/clear` nếu việc còn dở.
+- Việc phải đọc nhiều file hay chạy test dài: giao `xe-lu`, túi chính chỉ nhận báo cáo.
+- Việc lớn nhiều phần: `/gon:bien-hinh`, phần độc lập chạy song song.
 
 ## Chọn model
 - Việc vặt như đổi tên, sửa chính tả, viết commit thì dùng `/model` chọn model nhẹ.

@@ -13,6 +13,7 @@ Token là tài nguyên. Ngữ cảnh là túi đồ: thứ gì cũng chiếm ch�
 5. Mương hẹp thì nhảy, mương rộng thì đo.
 6. Nói đủ thì dừng.
 7. Luật phục vụ việc, không phải việc phục vụ luật.
+8. Việc nặng giao xe lu, việc khó để robot.
 
 ## Không cứng nhắc
 
@@ -63,7 +64,7 @@ Cùng một câu trả lời ở ba mức:
 
 `nen` bỏ từ nối, dùng ký hiệu `→ = ≠ ✓ ✗`, nhưng giữ nguyên code, đường dẫn, con số và thông báo lỗi. Hỏi "giải thích" thì nó trả lời câu đó bằng câu đầy đủ.
 
-`loi` dành cho lúc viết code: giải đúng việc được hỏi, không thêm tính năng, không dựng lớp trừu tượng cho chỗ dùng một lần, và tìm đường tắt trước khi viết vòng lặp. Đường tắt là gì thì xem [DUONG-TAT.md](DUONG-TAT.md): gấp giấy, đi thang máy, nhảy qua mương, mỗi cái kèm ví dụ code.
+`loi` dành cho lúc viết code: giải đúng việc được hỏi, không thêm tính năng, không dựng lớp trừu tượng cho chỗ dùng một lần, và tìm đường tắt trước khi viết vòng lặp. Đường tắt là gì thì xem [DUONG-TAT.md](DUONG-TAT.md): gấp giấy, đi thang máy, nhảy qua mương, bản thô làm bàn đạp, dây chuyền chồng chập, chạy song song, mỗi cái kèm ví dụ code.
 
 ```python
 # không bật loi, model hay dựng cả lâu đài:
@@ -79,6 +80,7 @@ def active_users(users):
 ## Skill
 
 ```
+/gon:bien-hinh <việc lớn>    # chia việc cho robot và xe lu, chạy song song
 /gon:soi-tui                 # cái gì đang chiếm chỗ trong túi
 /gon:duong-tat src/          # chỗ nào đang leo cầu thang mà có thang máy
 /gon:soi-cham src/api        # code chậm ở đâu, sửa tối thiểu thế nào
@@ -105,6 +107,28 @@ api/users.py:88     cờ found + break → any(u.banned for u in users)  (-4 dò
   why: O(n) mỗi lần -> fix: đổi list sang set
 ```
 
+## Robot và xe lu
+
+Lúc cần robot thì là robot, lúc cần xe lu thì thành xe lu.
+
+- **Robot** là phiên chính: suy nghĩ, thiết kế, sửa chỗ khó, ráp các phần lại. Sửa gọn như tháo lắp linh kiện.
+- **Xe lu** (`xe-lu`) là tác tử phụ chạy model rẻ: sửa cùng một kiểu trên hàng loạt file, chạy test rồi tóm tắt lỗi, gom thông tin từ nhiều nơi. Nó cán phẳng cả đoạn đường; gặp chỗ lệch thì xử lý nếu rõ cách, không rõ thì ghi lại cho robot quyết.
+- **Dò đường** (`do-duong`) là trinh sát chỉ đọc: đi trước vẽ bản đồ, chỉ ra linh kiện có sẵn để mượn, và đường ngắn nhất để sửa.
+
+Vòng tuần hoàn: dò đường → robot lên kế hoạch → nhiều xe lu cán song song → robot ráp và sửa → xe lu chạy test → robot sửa nốt. Mỗi xe lu có túi riêng và chỉ gửi về báo cáo ngắn, nên túi của robot luôn nhẹ.
+
+Gọi cả vòng:
+
+```
+/gon:bien-hinh đổi tên userId thành accountId trong toàn dự án
+```
+
+Ba chế độ cũng tự biết lúc nào nên gọi xe lu. Giới hạn được ghi rõ trong luật: mỗi tác tử khởi động với hành trang riêng nên cũng tốn token. Việc lớn thì lời, vì túi robot nhẹ mà xe lu chạy model rẻ. Việc nhỏ, khoảng ba file trở xuống, thì robot tự làm cho nhanh.
+
+Xe lu và dò đường mặc định chạy Haiku. Muốn đổi thì sửa dòng `model:` trong `plugins/gon/agents/`.
+
+Các chế độ còn có lối làm "tiện tay": lệnh độc lập gửi chung một lượt; đang mở file nào thì sửa hết mọi chỗ cần sửa trong file đó; thấy gì dọc đường thì ghi vào hàng chờ chứ không bỏ việc chính. Thứ dài mà nhắc đi nhắc lại thì đặt tên một lần (A = OrderService.applyDiscount) rồi gọi tên, không chép lại.
+
 ## Không gian
 
 Mỗi file Claude mở, mỗi đoạn log, mỗi kết quả lệnh đều nằm lại trong túi và bị tính lại ở mọi lượt sau. Quản lý túi quan trọng hơn gõ prompt cụt.
@@ -112,6 +136,7 @@ Mỗi file Claude mở, mỗi đoạn log, mỗi kết quả lệnh đều nằm
 - **Hành trang gốc.** System prompt, mô tả tool, MCP server, CLAUDE.md và memory được nạp trước cả câu đầu tiên. Ở một phiên đo thử, phần này đã hơn 90 nghìn token. MCP server nào không dùng thì tắt, CLAUDE.md giữ dưới khoảng 60 dòng.
 - **Đừng nhặt rác.** `templates/settings.json` chặn đọc `node_modules`, thư mục build, file lock, file log.
 - **Nhặt đúng món.** Grep trước, đọc sau. File lớn thì chỉ đọc khoảng dòng cần.
+- **Sai xe lu đi nhặt.** Việc phải đọc nhiều file hay chạy test dài thì giao `xe-lu`; túi robot chỉ nhận báo cáo.
 - **Viết cũng chiếm chỗ.** Nội dung Claude ghi ra file nằm lại trong túi y như đồ nhặt vào. Sửa ba dòng thì đưa ba dòng, đừng ghi lại cả file.
 - **Xong việc thì dọn túi:** `/clear`.
 - **Việc còn dở mà túi đã nặng:** `/gon:ban-giao` cất đồ vào `HANDOFF.md`, rồi `/clear`, rồi bảo Claude đọc file đó làm tiếp.
