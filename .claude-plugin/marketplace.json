@@ -1,0 +1,12 @@
+{
+  "name": "gon",
+  "description": "Gọn: trả lời ngắn, code lõi, tiết kiệm token cho Claude Code",
+  "owner": { "name": "NhiNhi19336" },
+  "plugins": [
+    {
+      "name": "gon",
+      "source": "./plugins/gon",
+      "description": "Output style gọn và lõi, skill soi code chậm, nén prompt, bàn giao phiên"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "gon",
+  "version": "0.1.0",
+  "description": "Terse replies, core-only code, and context hygiene for Claude Code",
+  "author": { "name": "NhiNhi19336" },
+  "repository": "https://github.com/NhiNhi19336/gon",
+  "license": "MIT",
+  "keywords": ["tokens", "concise", "minimal-code", "performance", "vietnamese"]
+}
