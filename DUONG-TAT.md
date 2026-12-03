@@ -106,9 +106,9 @@ def fib(n):
 
 Không có `@cache`, `fib(40)` phải gọi hàm hơn trăm triệu lần. Có nó thì mỗi giá trị chỉ tính một lần, tức khoảng bốn mươi lần.
 
-## 8. Bản thô làm bàn đạp
+## 8. Bản thô làm chuẩn đối chiếu
 
-Bài khó thì viết bản thô trước: chậm nhưng chắc chắn đúng. Sau đó viết bản xịn, rồi dùng bản thô kiểm bản xịn trên hàng nghìn đầu vào ngẫu nhiên. Bản thô không bị vứt đi, nó thành trọng tài.
+Bài khó thì viết bản brute-force trước: chậm nhưng chắc chắn đúng. Sau đó viết bản tối ưu, rồi so hai bản trên hàng nghìn đầu vào ngẫu nhiên (differential testing). Bản thô không bị vứt đi, nó thành chuẩn đối chiếu.
 
 ```python
 def slow(xs):  # thô: thử mọi đoạn con, chắc đúng
@@ -127,35 +127,35 @@ for _ in range(1000):
     assert slow(xs) == fast(xs)
 ```
 
-## 9. San phẳng ở cửa vào
+## 9. Chuẩn hoá ở cửa vào
 
-Dữ liệu vào lồi lõm, mỗi nơi một kiểu, thì cán phẳng một lần ngay ở cửa. Từ đó trở vào, mọi hàm chỉ phải lo một dạng, khỏi rải `if` đoán dạng khắp nơi.
+Dữ liệu vào không đồng nhất thì chuẩn hoá một lần ngay ở cửa vào. Từ đó trở vào, mọi hàm chỉ phải lo một dạng, khỏi rải `if` đoán dạng khắp nơi.
 
 ```python
-# không san phẳng: hàm nào cũng phải tự dọn
+# không chuẩn hoá: hàm nào cũng phải tự xử lý
 def is_vip(phone):
     return phone.replace(" ", "").replace("+84", "0") in VIP
 
 def send_sms(phone, text):
     api.send(phone.replace(" ", "").replace("+84", "0"), text)
 
-# san phẳng một lần ở cửa vào, bên trong khỏi lo
+# chuẩn hoá một lần ở cửa vào, phần lõi chỉ lo một dạng
 phone = raw.replace(" ", "").replace("+84", "0")
 is_vip = phone in VIP
 api.send(phone, text)
 ```
 
-## 10. Một chuyến làm nhiều việc
+## 10. Một lượt, nhiều kết quả
 
-Đang đi ngang qua thì làm luôn việc kia, đầu óc nhảy việc nhưng gom lại thành một chuyến. Đáng nhất khi mỗi chuyến đắt: đọc file lớn, gọi mạng, truy vấn database.
+Gom nhiều phép tính vào một lượt duyệt. Đáng nhất khi mỗi lượt đọc đắt: đọc file lớn, gọi mạng, truy vấn database.
 
 ```python
-# ba chuyến: đọc file log ba lần
+# ba lượt: đọc file log ba lần
 errors = sum("ERROR" in l for l in open(path))
 warns = sum("WARN" in l for l in open(path))
 slow = [l for l in open(path) if took_ms(l) > 1000]
 
-# một chuyến
+# một lượt
 errors = warns = 0
 slow = []
 for l in open(path):
@@ -165,7 +165,7 @@ for l in open(path):
         slow.append(l)
 ```
 
-Dây chuyền chồng chập: các khâu nối nhau bằng generator, dòng nào đọc vào là chạy qua hết các khâu luôn. Cả dây chuyền đi đúng một lượt, bộ nhớ gần như không tăng dù file lớn cỡ nào.
+Pipeline bằng generator: các khâu nối nhau, dòng nào đọc vào là chạy qua hết các khâu luôn. Cả pipeline đi đúng một lượt, bộ nhớ gần như không tăng dù file lớn cỡ nào.
 
 ```python
 rows = (parse(l) for l in open(path))
@@ -175,9 +175,9 @@ total = sum(r.amount for r in big)
 
 Dữ liệu đã nằm sẵn trong bộ nhớ thì khác: `min(xs)`, `max(xs)`, `sum(xs)` chạy ba lượt vẫn nhanh và rõ hơn tự viết vòng lặp gom một lượt.
 
-## 11. Chạy song song việc không chờ nhau
+## 11. Chạy song song tác vụ độc lập
 
-Ba việc không phụ thuộc nhau thì không cần xếp hàng.
+Các lời gọi I/O không phụ thuộc nhau thì chạy đồng thời.
 
 ```python
 # tuần tự: chờ mạng ba lần
@@ -193,7 +193,7 @@ user, orders, coupons = await asyncio.gather(
 
 JavaScript thì dùng `Promise.all`. Việc sau cần kết quả của việc trước thì vẫn phải tuần tự.
 
-## 12. Mượn linh kiện
+## 12. Tái sử dụng trước khi viết mới
 
 Trước khi viết một hàm tiện ích, tìm xem dự án đã có chưa:
 
@@ -201,7 +201,7 @@ Trước khi viết một hàm tiện ích, tìm xem dự án đã có chưa:
 grep -rn "def format_money\|function formatMoney" src/
 ```
 
-Có rồi thì dùng. Chưa có thì viết ngay tại chỗ cần. Đến khi có chỗ thứ hai cần dùng thật thì mới tách ra thành hàm dùng chung, lúc đó mới cho mượn.
+Có rồi thì dùng. Chưa có thì viết ngay tại chỗ cần. Đến khi có chỗ thứ hai cần dùng thật thì mới tách ra thành hàm dùng chung (rule of two).
 
 ## Khi nào không nên đi tắt
 

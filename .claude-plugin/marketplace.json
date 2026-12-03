@@ -6,7 +6,7 @@
     {
       "name": "gon",
       "source": "./plugins/gon",
-      "description": "Ba chế độ gon, nen, loi, robot và xe lu, skill soi túi, đường tắt, soi code chậm, nén prompt, bàn giao phiên"
+      "description": "Ba chế độ gon, nen, loi, tác tử phụ worker và mapper, skill chia việc, soi túi, đường tắt, soi code chậm, nén prompt, bàn giao phiên"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "name": "gon",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Terse replies, core-only code, and context hygiene for Claude Code",
   "author": { "name": "NhiNhi19336" },
   "repository": "https://github.com/NhiNhi19336/gon",

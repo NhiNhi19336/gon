@@ -13,7 +13,7 @@ Token là tài nguyên. Ngữ cảnh là túi đồ: thứ gì cũng chiếm ch�
 5. Mương hẹp thì nhảy, mương rộng thì đo.
 6. Nói đủ thì dừng.
 7. Luật phục vụ việc, không phải việc phục vụ luật.
-8. Việc nặng giao xe lu, việc khó để robot.
+8. Việc lặp giao tác tử phụ, việc cần suy nghĩ giữ ở phiên chính.
 
 ## Không cứng nhắc
 
@@ -64,7 +64,7 @@ Cùng một câu trả lời ở ba mức:
 
 `nen` bỏ từ nối, dùng ký hiệu `→ = ≠ ✓ ✗`, nhưng giữ nguyên code, đường dẫn, con số và thông báo lỗi. Hỏi "giải thích" thì nó trả lời câu đó bằng câu đầy đủ.
 
-`loi` dành cho lúc viết code: giải đúng việc được hỏi, không thêm tính năng, không dựng lớp trừu tượng cho chỗ dùng một lần, và tìm đường tắt trước khi viết vòng lặp. Đường tắt là gì thì xem [DUONG-TAT.md](DUONG-TAT.md): gấp giấy, đi thang máy, nhảy qua mương, bản thô làm bàn đạp, dây chuyền chồng chập, chạy song song, mỗi cái kèm ví dụ code.
+`loi` dành cho lúc viết code: giải đúng việc được hỏi, không thêm tính năng, không dựng lớp trừu tượng cho chỗ dùng một lần, và tìm đường tắt trước khi viết vòng lặp. Đường tắt là gì thì xem [DUONG-TAT.md](DUONG-TAT.md): gấp giấy, đi thang máy, nhảy qua mương, bản thô làm chuẩn đối chiếu, pipeline, chạy song song, mỗi cái kèm ví dụ code.
 
 ```python
 # không bật loi, model hay dựng cả lâu đài:
@@ -80,7 +80,7 @@ def active_users(users):
 ## Skill
 
 ```
-/gon:bien-hinh <việc lớn>    # chia việc cho robot và xe lu, chạy song song
+/gon:chia-viec <việc lớn>    # map, chia việc cho tác tử phụ, chạy song song, kiểm tra
 /gon:soi-tui                 # cái gì đang chiếm chỗ trong túi
 /gon:duong-tat src/          # chỗ nào đang leo cầu thang mà có thang máy
 /gon:soi-cham src/api        # code chậm ở đâu, sửa tối thiểu thế nào
@@ -107,27 +107,28 @@ api/users.py:88     cờ found + break → any(u.banned for u in users)  (-4 dò
   why: O(n) mỗi lần -> fix: đổi list sang set
 ```
 
-## Robot và xe lu
+## Chia việc
 
-Lúc cần robot thì là robot, lúc cần xe lu thì thành xe lu.
+Plugin kèm hai tác tử phụ chạy Haiku:
 
-- **Robot** là phiên chính: suy nghĩ, thiết kế, sửa chỗ khó, ráp các phần lại. Sửa gọn như tháo lắp linh kiện.
-- **Xe lu** (`xe-lu`) là tác tử phụ chạy model rẻ: sửa cùng một kiểu trên hàng loạt file, chạy test rồi tóm tắt lỗi, gom thông tin từ nhiều nơi. Nó cán phẳng cả đoạn đường; gặp chỗ lệch thì xử lý nếu rõ cách, không rõ thì ghi lại cho robot quyết.
-- **Dò đường** (`do-duong`) là trinh sát chỉ đọc: đi trước vẽ bản đồ, chỉ ra linh kiện có sẵn để mượn, và đường ngắn nhất để sửa.
+- `worker`: việc cơ học có đặc tả rõ. Sửa cùng một mẫu trên nhiều file, chạy test hoặc build rồi tóm tắt lỗi, gom dữ kiện từ nhiều file. Nhiều worker chạy song song trên các phạm vi độc lập. Gặp chỗ cần phán đoán thì dừng và báo lại, không đoán.
+- `mapper`: chỉ đọc. Trước khi sửa vùng code lạ, nó trả về file và khoảng dòng liên quan, hàm có sẵn để tái sử dụng, các chỗ cần sửa theo thứ tự, các ràng buộc phải giữ.
 
-Vòng tuần hoàn: dò đường → robot lên kế hoạch → nhiều xe lu cán song song → robot ráp và sửa → xe lu chạy test → robot sửa nốt. Mỗi xe lu có túi riêng và chỉ gửi về báo cáo ngắn, nên túi của robot luôn nhẹ.
+Phiên chính giữ phần thiết kế, phán đoán, sửa chỗ khó và ráp kết quả. Tác tử phụ có ngữ cảnh riêng và chỉ gửi về báo cáo ngắn, nên ngữ cảnh phiên chính không bị lấp bởi log hay hàng chục file.
 
-Gọi cả vòng:
+Chạy cả quy trình cho việc lớn:
 
 ```
-/gon:bien-hinh đổi tên userId thành accountId trong toàn dự án
+/gon:chia-viec đổi tên userId thành accountId trong toàn dự án
 ```
 
-Ba chế độ cũng tự biết lúc nào nên gọi xe lu. Giới hạn được ghi rõ trong luật: mỗi tác tử khởi động với hành trang riêng nên cũng tốn token. Việc lớn thì lời, vì túi robot nhẹ mà xe lu chạy model rẻ. Việc nhỏ, khoảng ba file trở xuống, thì robot tự làm cho nhanh.
+Quy trình: map → lập đồ thị việc (ai làm, phụ thuộc gì, thế nào là xong) → chạy song song các việc độc lập → ráp từ báo cáo → worker chạy test → sửa tới khi xanh.
 
-Xe lu và dò đường mặc định chạy Haiku. Muốn đổi thì sửa dòng `model:` trong `plugins/gon/agents/`.
+Giới hạn: mỗi tác tử phụ khởi động với hành trang riêng nên cũng tốn token. Việc từ khoảng ba file trở xuống thì phiên chính tự làm. Muốn đổi model của tác tử phụ thì sửa dòng `model:` trong `plugins/gon/agents/`.
 
-Các chế độ còn có lối làm "tiện tay": lệnh độc lập gửi chung một lượt; đang mở file nào thì sửa hết mọi chỗ cần sửa trong file đó; thấy gì dọc đường thì ghi vào hàng chờ chứ không bỏ việc chính. Thứ dài mà nhắc đi nhắc lại thì đặt tên một lần (A = OrderService.applyDiscount) rồi gọi tên, không chép lại.
+Ba chế độ còn có nhóm luật thực thi: gom lệnh độc lập vào một lượt, sửa hết các chỗ trong một file trong một lần mở, ghi lại phát hiện phụ thay vì lạc đề, tìm hàm có sẵn trước khi viết mới, tham chiếu `file:dòng` thay vì chép lại code, đặt bí danh cho thứ dài lặp lại, bài khó thì viết bản brute-force làm chuẩn đối chiếu trước.
+
+Mọi file model đọc (chế độ, tác tử phụ, skill) đều viết thành bộ luật ngắn bằng tiếng Anh và thuật ngữ code. Phần giải thích bằng hình ảnh chỉ nằm trong README và `DUONG-TAT.md` cho người đọc.
 
 ## Không gian
 
@@ -136,7 +137,7 @@ Mỗi file Claude mở, mỗi đoạn log, mỗi kết quả lệnh đều nằm
 - **Hành trang gốc.** System prompt, mô tả tool, MCP server, CLAUDE.md và memory được nạp trước cả câu đầu tiên. Ở một phiên đo thử, phần này đã hơn 90 nghìn token. MCP server nào không dùng thì tắt, CLAUDE.md giữ dưới khoảng 60 dòng.
 - **Đừng nhặt rác.** `templates/settings.json` chặn đọc `node_modules`, thư mục build, file lock, file log.
 - **Nhặt đúng món.** Grep trước, đọc sau. File lớn thì chỉ đọc khoảng dòng cần.
-- **Sai xe lu đi nhặt.** Việc phải đọc nhiều file hay chạy test dài thì giao `xe-lu`; túi robot chỉ nhận báo cáo.
+- **Đọc nhiều thì giao worker.** Việc phải đọc nhiều file hay chạy test dài thì giao `worker`; phiên chính chỉ nhận báo cáo.
 - **Viết cũng chiếm chỗ.** Nội dung Claude ghi ra file nằm lại trong túi y như đồ nhặt vào. Sửa ba dòng thì đưa ba dòng, đừng ghi lại cả file.
 - **Xong việc thì dọn túi:** `/clear`.
 - **Việc còn dở mà túi đã nặng:** `/gon:ban-giao` cất đồ vào `HANDOFF.md`, rồi `/clear`, rồi bảo Claude đọc file đó làm tiếp.
