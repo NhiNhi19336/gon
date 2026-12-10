@@ -1,7 +1,7 @@
 ---
 name: ngu-canh
 description: Break down what fills the context of a Claude Code session (base load, largest tool results, re-reads, model output, system-injected content) with fixes; list recent sessions; compare two sessions with real API usage numbers. Use when the user asks why the session is heavy, how many tokens are used, whether a change saved tokens, or says "ngữ cảnh", "tốn token", "so sánh phiên", "context".
-argument-hint: "[--top N | --ds [N] | --so-sanh A B]"
+argument-hint: "[--top N | --ds [N] | --so-sanh A B] [--en]"
 allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/ngu_canh.py" *)
 ---
 
@@ -14,6 +14,7 @@ python3 "${CLAUDE_SKILL_DIR}/ngu_canh.py" ${CLAUDE_SESSION_ID} $ARGUMENTS
 ```
 
 - No arguments → breakdown of the current session.
+- `--en` (or env GON_LANG=en) → English output. Aliases: `--list` = `--ds`, `--compare` = `--so-sanh`. If the user writes in English, add `--en`.
 - `--ds [N]` → N most recent sessions of this project (id, time, size, first prompt).
 - `--so-sanh A B` → A vs B side by side. The user names sessions loosely ("phiên trước", "phiên hôm qua") → run `--ds` first, pick the ids, then compare.
 

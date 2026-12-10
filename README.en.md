@@ -48,8 +48,9 @@ Totals and model output come from the real usage the API reports each turn. Numb
 ### Compare two sessions
 
 ```
-/gon:ngu-canh --ds              # list recent sessions
-/gon:ngu-canh --so-sanh A B     # compare two sessions by id
+/gon:ngu-canh --en             # English output (or set GON_LANG=en)
+/gon:ngu-canh --list --en       # list recent sessions
+/gon:ngu-canh --compare A B --en  # compare two sessions by id
 ```
 
 ```
@@ -66,14 +67,14 @@ input processed       4.03M      2.61M     -35%
 
 ### Verify a change
 
-Don't trust advertised savings, including this repo's. To test a change (output style, CLAUDE.md, deny rules): pick a repeatable task on a fixed commit, run it once with the old setup and once with the new, then `/gon:ngu-canh --so-sanh A B`. Model output varies, so run each side two or three times.
+Don't trust advertised savings, including this repo's. To test a change (output style, CLAUDE.md, deny rules): pick a repeatable task on a fixed commit, run it once with the old setup and once with the new, then `/gon:ngu-canh --compare A B --en`. Model output varies, so run each side two or three times.
 
 The script also runs outside Claude Code (standard library only):
 
 ```
-python3 plugins/gon/skills/ngu-canh/ngu_canh.py                     # latest session in this folder
-python3 plugins/gon/skills/ngu-canh/ngu_canh.py --ds 20
-python3 plugins/gon/skills/ngu-canh/ngu_canh.py --so-sanh <id-A> <id-B>
+python3 plugins/gon/skills/ngu-canh/ngu_canh.py --en                # latest session in this folder
+python3 plugins/gon/skills/ngu-canh/ngu_canh.py --list 20 --en
+python3 plugins/gon/skills/ngu-canh/ngu_canh.py --compare <id-A> <id-B> --en
 ```
 
 ## Control
@@ -97,7 +98,7 @@ Everything that enters the context (files read, logs, command output, model outp
 
 All three keep the same hard rules: correctness, the user's explicit instructions, honest status (errors, failing tests, uncertainty) and safety around irreversible actions are never traded for tokens.
 
-**Measured, not promised.** A style makes replies shorter, but it also adds about 2.5k characters to every request. In a small test (one bug fix, 5 turns, Sonnet, two runs each) the `gon` style cut the final reply by about 20% but raised total cost, mainly from the one-time cache write of the longer prompt. Whether a style pays off depends on session length and your work. Measure it on your own tasks with `--so-sanh` before relying on it.
+**Measured, not promised.** A style makes replies shorter, but it also adds about 2.5k characters to every request. In a small test (one bug fix, 5 turns, Sonnet, two runs each) the `gon` style cut the final reply by about 20% but raised total cost, mainly from the one-time cache write of the longer prompt. Whether a style pays off depends on session length and your work. Measure it on your own tasks with `--compare` before relying on it.
 
 ### Status line
 

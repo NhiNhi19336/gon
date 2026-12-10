@@ -5,6 +5,7 @@ Dùng:
   python3 ngu_canh.py [session-id | file.jsonl] [--top N]   phân rã một phiên (mặc định: phiên mới nhất)
   python3 ngu_canh.py --ds [N]                              liệt kê N phiên gần nhất của thư mục hiện tại
   python3 ngu_canh.py --so-sanh A B                         so sánh hai phiên (id hoặc đường dẫn)
+  Thêm --en để in tiếng Anh (hoặc đặt GON_LANG=en). Tên khác: --list, --compare.
 
 Số tổng lấy từ usage thật mà API trả về mỗi lượt. Số của từng mục là ước lượng:
 mức tăng ngữ cảnh thật của mỗi lượt được phân bổ cho các mục đầu vào của lượt đó theo kích thước.
@@ -22,6 +23,51 @@ DENSEST = 1.2  # ký tự/token tối thiểu; phần vượt quá tính cho n�
 GENERATED = re.compile(r"node_modules/|/dist/|/build/|/target/|\.min\.(js|css)$|\.map$|\.lock$|-lock\.(json|yaml)$|\.log$")
 SKIP_HINT = ("Edit", "Write", "MultiEdit", "NotebookEdit", "TodoWrite")
 
+EN = {
+    "Không thấy phiên ": "Session not found: ",
+    "Không thấy transcript nào trong ": "No transcripts found in ",
+    "%s: file sinh tự động → deny trong .claude/settings.json": "%s: generated file → deny in .claude/settings.json",
+    "%s: đọc %d lần → bỏ re-read khi file chưa đổi": "%s: read %d times → skip re-reads of unchanged files",
+    "%s: đọc cả file → grep trước, đọc theo khoảng dòng": "%s: whole file read → grep first, read line ranges",
+    "%s: output dài → | tail -n 50, cờ -q": "%s: long output → | tail -n 50, -q flag",
+    "%s: kết quả rộng → thu hẹp pattern, giới hạn số dòng": "%s: broad result → narrow the pattern, limit lines",
+    "nền %s → tắt MCP server không dùng, rút gọn CLAUDE.md (/gon:nen-prompt CLAUDE.md)":
+        "base %s → disable unused MCP servers, trim CLAUDE.md (/gon:nen-prompt CLAUDE.md)",
+    "ngữ cảnh %s → mỗi lượt gửi lại toàn bộ; xong việc /clear, còn dở thì /compact":
+        "context %s → resent every turn; /clear when done, /compact if unfinished",
+    "Phiên còn quá ngắn để phân tích: ": "Session too short to analyze: ",
+    "Ngữ cảnh: %s token · %d lượt · %s": "Context: %s tokens · %d turns · %s",
+    "nền": "base",
+    "sau compact": "after compact",
+    "bản tóm tắt + nền": "summary + base load",
+    "đầu vào": "input",
+    "tool result, tin nhắn": "tool results, messages",
+    "output model": "model output",
+    "hệ thống chèn": "injected",
+    "reminder, danh sách tool/skill": "reminders, tool/skill lists",
+    "Lớn nhất:": "Largest:",
+    "Theo tool: ": "By tool: ",
+    "Tin nhắn": "Message",
+    "Gợi ý:": "Suggestions:",
+    "(~ ước lượng; phiên này ~%.1f ký tự/token)": "(~ estimated; this session ~%.1f chars/token)",
+    "Phiên chưa có lượt gọi model nào: ": "No model calls in session yet: ",
+    "lượt": "turns",
+    "ngữ cảnh cuối": "final context",
+    "tăng / lượt": "growth / turn",
+    "output / lượt": "output / turn",
+    "input đã xử lý": "input processed",
+    "  không cache": "  uncached",
+    "(số thật từ usage của API; chỉ có ý nghĩa khi hai phiên làm cùng một việc)":
+        "(real API usage; only meaningful when both sessions did the same task)",
+    "Cần hai phiên: --so-sanh A B": "Need two sessions: --compare A B",
+}
+LANG = ["en" if os.environ.get("GON_LANG", "").lower().startswith("en") else "vi"]
+
+
+def L(s):
+    return EN.get(s, s) if LANG[0] == "en" else s
+
+
 
 def project_files():
     root = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "projects")
@@ -38,9 +84,9 @@ def find_transcript(arg):
         hits = glob.glob(os.path.join(root, "*", arg + ".jsonl"))
         if hits:
             return hits[0]
-        sys.exit("Không thấy phiên " + arg)
+        sys.exit(L("Không thấy phiên ") + arg)
     if not files:
-        sys.exit("Không thấy transcript nào trong " + root)
+        sys.exit(L("Không thấy transcript nào trong ") + root)
     return max(files, key=os.path.getmtime)
 
 
@@ -150,7 +196,7 @@ def k(n):
 
 
 def clip(s, n):
-    return s if len(s) <= n else s[: n - 1] + "…"
+    return s if len(s) <= n else s[: n - 1] + L("…")
 
 
 def hints(rows, base, now):
@@ -160,26 +206,26 @@ def hints(rows, base, now):
         if tool in SKIP_HINT or tok < 1500:
             continue
         if tool == "Read" and GENERATED.search(label.replace("\\", "/")):
-            out.append("%s: file sinh tự động → deny trong .claude/settings.json" % clip(label, 50))
+            out.append(L("%s: file sinh tự động → deny trong .claude/settings.json") % clip(label, 50))
         elif tool == "Read" and count > 1:
-            out.append("%s: đọc %d lần → bỏ re-read khi file chưa đổi" % (clip(label, 50), count))
+            out.append(L("%s: đọc %d lần → bỏ re-read khi file chưa đổi") % (clip(label, 50), count))
         elif tool == "Read" and not r["ranged"]:
-            out.append("%s: đọc cả file → grep trước, đọc theo khoảng dòng" % clip(label, 50))
+            out.append(L("%s: đọc cả file → grep trước, đọc theo khoảng dòng") % clip(label, 50))
         elif tool == "Bash":
-            out.append("%s: output dài → | tail -n 50, cờ -q" % clip(label, 50))
+            out.append(L("%s: output dài → | tail -n 50, cờ -q") % clip(label, 50))
         elif tool in ("Grep", "Glob"):
-            out.append("%s: kết quả rộng → thu hẹp pattern, giới hạn số dòng" % clip(label, 50))
+            out.append(L("%s: kết quả rộng → thu hẹp pattern, giới hạn số dòng") % clip(label, 50))
     if base and base > 40000:
-        out.append("nền %s → tắt MCP server không dùng, rút gọn CLAUDE.md (/gon:nen-prompt CLAUDE.md)" % k(base))
+        out.append(L("nền %s → tắt MCP server không dùng, rút gọn CLAUDE.md (/gon:nen-prompt CLAUDE.md)") % k(base))
     if now > 120000:
-        out.append("ngữ cảnh %s → mỗi lượt gửi lại toàn bộ; xong việc /clear, còn dở thì /compact" % k(now))
+        out.append(L("ngữ cảnh %s → mỗi lượt gửi lại toàn bộ; xong việc /clear, còn dở thì /compact") % k(now))
     return out[:6]
 
 
 def report(path, top):
     steps = parse(path)
     if len(steps) < 2:
-        sys.exit("Phiên còn quá ngắn để phân tích: " + path)
+        sys.exit(L("Phiên còn quá ngắn để phân tích: ") + path)
     ratio = attribute(steps)
 
     start = max([i for i in range(1, len(steps)) if steps[i]["ctx"] < steps[i - 1]["ctx"] * 0.7] or [0])
@@ -199,45 +245,45 @@ def report(path, top):
     for r in rows:
         by_tool[r["tool"]] += r["tok"]
 
-    print("Ngữ cảnh: %s token · %d lượt · %s" % (k(now), len(steps), os.path.basename(path)))
-    print("  %-14s %7s  %s" % ("nền" if not start else "sau compact", k(base),
-                               "system prompt, tool, MCP, CLAUDE.md" if not start else "bản tóm tắt + nền"))
-    print("  %-14s %7s  %s" % ("đầu vào", "~" + k(picked), "tool result, tin nhắn"))
-    print("  %-14s %7s" % ("output model", k(sum(s["out"] for s in window) + steps[-1].get("tail", 0))))
-    print("  %-14s %7s  %s" % ("hệ thống chèn", "~" + k(sum(s["system"] for s in window)), "reminder, danh sách tool/skill"))
+    print(L("Ngữ cảnh: %s token · %d lượt · %s") % (k(now), len(steps), os.path.basename(path)))
+    print("  %-14s %7s  %s" % (L("nền") if not start else L("sau compact"), k(base),
+                               "system prompt, tool, MCP, CLAUDE.md" if not start else L("bản tóm tắt + nền")))
+    print("  %-14s %7s  %s" % (L("đầu vào"), "~" + k(picked), L("tool result, tin nhắn")))
+    print("  %-14s %7s" % (L("output model"), k(sum(s["out"] for s in window) + steps[-1].get("tail", 0))))
+    print("  %-14s %7s  %s" % (L("hệ thống chèn"), "~" + k(sum(s["system"] for s in window)), L("reminder, danh sách tool/skill")))
     if rows:
-        print("Lớn nhất:")
+        print(L("Lớn nhất:"))
         for r in rows[:top]:
-            times = " ×%d" % r["count"] if r["count"] > 1 else ""
-            print("  %7s  %-9s %s%s" % ("~" + k(r["tok"]), clip(r["tool"], 9), clip(r["label"], 60), times))
-        print("Theo tool: " + " · ".join("%s %d%%" % (t, 100 * v / picked) for t, v in
+            times = L(" ×%d") % r["count"] if r["count"] > 1 else ""
+            print("  %7s  %-9s %s%s" % ("~" + k(r["tok"]), clip(L(r["tool"]), 9), clip(r["label"], 60), times))
+        print(L("Theo tool: ") + L(" · ").join("%s %d%%" % (L(t), 100 * v / picked) for t, v in
                                         sorted(by_tool.items(), key=lambda x: -x[1])[:5] if picked))
     tips = hints(rows, base if not start else None, now)
     if tips:
-        print("Gợi ý:")
+        print(L("Gợi ý:"))
         for t in tips:
             print("  - " + t)
-    print("(~ ước lượng; phiên này ~%.1f ký tự/token)" % ratio)
+    print(L("(~ ước lượng; phiên này ~%.1f ký tự/token)") % ratio)
 
 
 def metrics(path):
     """Số liệu thật của cả phiên, không ước lượng."""
     steps = parse(path)
     if not steps:
-        sys.exit("Phiên chưa có lượt gọi model nào: " + path)
+        sys.exit(L("Phiên chưa có lượt gọi model nào: ") + path)
     n = len(steps)
     out = sum(s["out"] for s in steps) + steps[-1].get("tail", 0)
     return [
-        ("lượt", n),
-        ("ngữ cảnh cuối", steps[-1]["ctx"]),
-        ("nền", steps[0]["ctx"]),
-        ("tăng / lượt", (steps[-1]["ctx"] - steps[0]["ctx"]) / max(n - 1, 1)),
+        (L("lượt"), n),
+        (L("ngữ cảnh cuối"), steps[-1]["ctx"]),
+        (L("nền"), steps[0]["ctx"]),
+        (L("tăng / lượt"), (steps[-1]["ctx"] - steps[0]["ctx"]) / max(n - 1, 1)),
         ("output", out),
-        ("output / lượt", out / n),
-        ("input đã xử lý", sum(s["ctx"] for s in steps)),
+        (L("output / lượt"), out / n),
+        (L("input đã xử lý"), sum(s["ctx"] for s in steps)),
         ("  cache read", sum(s["u"][2] for s in steps)),
         ("  cache write", sum(s["u"][1] for s in steps)),
-        ("  không cache", sum(s["u"][0] for s in steps)),
+        (L("  không cache"), sum(s["u"][0] for s in steps)),
     ]
 
 
@@ -249,7 +295,7 @@ def compare(a, b):
         delta = "%+d%%" % round(100 * (vb - va) / va) if va else "-"
         print("%-16s %10s %10s %8s" % (label, k(va), k(vb), delta))
     print("A = %s\nB = %s" % (os.path.basename(pa), os.path.basename(pb)))
-    print("(số thật từ usage của API; chỉ có ý nghĩa khi hai phiên làm cùng một việc)")
+    print(L("(số thật từ usage của API; chỉ có ý nghĩa khi hai phiên làm cùng một việc)"))
 
 
 def first_prompt(path):
@@ -275,11 +321,15 @@ def list_sessions(n):
 
 def main(argv):
     top, arg = 10, None
+    if "--en" in argv:
+        argv = [a for a in argv if a != "--en"]
+        LANG[0] = "en"
+    argv = ["--so-sanh" if a == "--compare" else "--ds" if a == "--list" else a for a in argv]
     while argv:
         a = argv.pop(0)
         if a == "--so-sanh":
             if len(argv) < 2:
-                sys.exit("Cần hai phiên: --so-sanh A B")
+                sys.exit(L("Cần hai phiên: --so-sanh A B"))
             return compare(argv[0], argv[1])
         if a == "--ds":
             return list_sessions(int(argv[0]) if argv and argv[0].isdigit() else 10)
