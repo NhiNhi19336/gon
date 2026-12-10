@@ -1,5 +1,7 @@
 # gon
 
+[English](README.en.md)
+
 Đo và kiểm soát ngữ cảnh cho Claude Code: biết token đi đâu, chặn phần thừa, và kiểm chứng một thay đổi có tiết kiệm thật hay không.
 
 ## Cài
