@@ -1,6 +1,8 @@
 # gon
 
-Measure and control context in Claude Code: see where your tokens go, cut what you don't need, and check whether a change actually saves anything.
+A context profiler for Claude Code. See exactly where the tokens in a session go, which files were read twice, which commands flooded the context, and compare two sessions side by side, so every token-saving tip can be checked against real numbers instead of taken on faith.
+
+It reads the session transcript Claude Code already writes. No API key, no network, standard-library Python only.
 
 [Tiếng Việt](README.md)
 
@@ -94,6 +96,8 @@ Everything that enters the context (files read, logs, command output, model outp
 ```
 
 All three keep the same hard rules: correctness, the user's explicit instructions, honest status (errors, failing tests, uncertainty) and safety around irreversible actions are never traded for tokens.
+
+**Measured, not promised.** A style makes replies shorter, but it also adds about 2.5k characters to every request. In a small test (one bug fix, 5 turns, Sonnet, two runs each) the `gon` style cut the final reply by about 20% but raised total cost, mainly from the one-time cache write of the longer prompt. Whether a style pays off depends on session length and your work. Measure it on your own tasks with `--so-sanh` before relying on it.
 
 ### Status line
 
