@@ -20,4 +20,6 @@ python3 "${CLAUDE_SKILL_DIR}/ngu_canh.py" ${CLAUDE_SESSION_ID} $ARGUMENTS
 
 `python3` missing (Windows) → `python` or `py`.
 
+Data access: the script only reads local session transcripts (`$CLAUDE_CONFIG_DIR/projects/*.jsonl`, default `~/.claude/projects/`). Besides `GON_LANG` (output language) it reads no other environment variable, makes no network call, writes no file and uses only the Python standard library.
+
 Show the output as is, in a code block. Then at most 3 lines in the user's language: for a breakdown, the single change that saves the most next time; for a comparison, what changed and whether the sessions did comparable work (if not, say the comparison is not meaningful). Don't read the transcripts yourself.

@@ -86,6 +86,10 @@ python3 plugins/gon/skills/ngu-canh/ngu_canh.py --ds 20
 python3 plugins/gon/skills/ngu-canh/ngu_canh.py --so-sanh <id-A> <id-B>
 ```
 
+### Dữ liệu script đọc
+
+`ngu_canh.py` chỉ đọc transcript phiên trên máy: `$CLAUDE_CONFIG_DIR/projects/*.jsonl`, hoặc `~/.claude/projects/` khi biến đó không đặt. Ngoài `GON_LANG` (ngôn ngữ in ra) không đọc biến môi trường nào khác, không gọi mạng, không ghi file. Test: `python3 -m unittest discover -s tests` (transcript giả lập trong `tests/fixtures/`).
+
 ## Kiểm soát ngữ cảnh
 
 Mọi nội dung đã vào ngữ cảnh (file đã đọc, log, kết quả lệnh, output của model) được gửi lại ở mỗi lượt sau. Thứ tự hiệu quả, từ cao xuống thấp:

@@ -31,8 +31,8 @@ EN = {
     "%s: đọc cả file → grep trước, đọc theo khoảng dòng": "%s: whole file read → grep first, read line ranges",
     "%s: output dài → | tail -n 50, cờ -q": "%s: long output → | tail -n 50, -q flag",
     "%s: kết quả rộng → thu hẹp pattern, giới hạn số dòng": "%s: broad result → narrow the pattern, limit lines",
-    "nền %s → tắt MCP server không dùng, rút gọn CLAUDE.md (/gon:nen-prompt CLAUDE.md)":
-        "base %s → disable unused MCP servers, trim CLAUDE.md (/gon:nen-prompt CLAUDE.md)",
+    "nền %s → tắt MCP server không dùng, rút gọn CLAUDE.md":
+        "base %s → disable unused MCP servers, trim CLAUDE.md",
     "ngữ cảnh %s → mỗi lượt gửi lại toàn bộ; xong việc /clear, còn dở thì /compact":
         "context %s → resent every turn; /clear when done, /compact if unfinished",
     "Phiên còn quá ngắn để phân tích: ": "Session too short to analyze: ",
@@ -216,7 +216,7 @@ def hints(rows, base, now):
         elif tool in ("Grep", "Glob"):
             out.append(L("%s: kết quả rộng → thu hẹp pattern, giới hạn số dòng") % clip(label, 50))
     if base and base > 40000:
-        out.append(L("nền %s → tắt MCP server không dùng, rút gọn CLAUDE.md (/gon:nen-prompt CLAUDE.md)") % k(base))
+        out.append(L("nền %s → tắt MCP server không dùng, rút gọn CLAUDE.md") % k(base))
     if now > 120000:
         out.append(L("ngữ cảnh %s → mỗi lượt gửi lại toàn bộ; xong việc /clear, còn dở thì /compact") % k(now))
     return out[:6]

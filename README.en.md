@@ -77,6 +77,10 @@ python3 plugins/gon/skills/ngu-canh/ngu_canh.py --list 20 --en
 python3 plugins/gon/skills/ngu-canh/ngu_canh.py --compare <id-A> <id-B> --en
 ```
 
+### Data access
+
+`ngu_canh.py` only reads local session transcripts: `$CLAUDE_CONFIG_DIR/projects/*.jsonl`, or `~/.claude/projects/` when that variable is unset. Besides `GON_LANG` (output language) it reads no other environment variable, makes no network call and writes nothing. Tests: `python3 -m unittest discover -s tests` (a synthetic transcript in `tests/fixtures/`).
+
 ## Control
 
 Everything that enters the context (files read, logs, command output, model output) is resent on every later turn. In order of impact:
